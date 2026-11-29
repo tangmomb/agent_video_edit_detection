@@ -71,7 +71,7 @@ journalctl -u agent-run -f
 
 ## Les autres projets du VPS
 
-Le VPS Contabo (95.111.224.166) héberge aussi deux autres projets. `deploy/Caddyfile` sert les trois
+Le VPS Contabo (77.216.149.21) héberge aussi deux autres projets. `deploy/Caddyfile` sert les trois
 sites, et `update_vps.sh` le recopie à chaque déploiement de ce dépôt. Les unités systemd ci-dessous,
 elles, s'installent à la main (`sudo cp deploy/<unité> /etc/systemd/system/`, puis
 `sudo systemctl daemon-reload` et `sudo systemctl enable --now <timer>`) :
