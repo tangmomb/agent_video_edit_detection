@@ -55,7 +55,7 @@ def _final_test_tool(lab: Lab) -> Tool:
         name="final_test",
         description="Mesure candidat_a_tester (list_experiments) sur le test de son split, au seuil "
                     "choisi sur val : statut (réussi si la précision visée tient, ou si le candidat "
-                    "fait mieux que la production sur les chaînes de test qu'elle n'a jamais vues), "
+                    "fait mieux que la production sur les vidéos de test qu'elle n'a jamais vues), "
                     "motif, rappel, précision, TP/FP/FN, comparaison à la production. Refuse toute "
                     "autre expérience. Nombre limité par session.",
         input_schema={

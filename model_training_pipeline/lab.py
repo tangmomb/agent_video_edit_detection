@@ -172,7 +172,7 @@ def _one_line(e: dict, test: str | None = None) -> str:
     parts = ["+".join(c["embeddings"]), " ".join([c["model"], *(f"{k}={v}" for k, v in c.get("params", {}).items())])]
     parts += [f"{k} " + " ".join(f"{g}×{x}" for g, x in c[k].items()) for k in ("balance", "weights") if k in c]
     v = _compact_val(e["val"])
-    res = f"AP/chaîne {_score(e)}, " + (f"rappel {v['recall']} (FP {v['fp']}, FN {v['fn']})"
+    res = f"AP/vidéo {_score(e)}, " + (f"rappel {v['recall']} (FP {v['fp']}, FN {v['fn']})"
                                          if "recall" in v else f"{metrics.DEFAULT_PRECISION * 100:g} % : {v['p_visee']}")
     if test:
         res += f" ; test {test}"
@@ -932,7 +932,7 @@ class Lab:
                     listed.update(group)
             rest = [_score(e) for e in mine if e["id"] not in listed]
             if rest:
-                entry["autres"] = f"{len(rest)} expériences, AP par chaîne de {min(rest)} à {max(rest)}"
+                entry["autres"] = f"{len(rest)} expériences, AP par vidéo de {min(rest)} à {max(rest)}"
             out.append(entry)
         # En tête : le modèle en production, quel que soit son split (la production passe d'abord par
         # un test réussi, d'où l'écart possible avec la meilleure en val).
@@ -1029,7 +1029,7 @@ class Lab:
         status = {k: status[k] for k in ("statut", "motif") if k in status}
         return _jsonable({**status, "regle": "réussi si la précision visée tient sur test, au seuil "
                           "choisi sur val, ou si le candidat fait mieux que le modèle en production (précision "
-                          "et AP) sur les chaînes de test que celui-ci n'a jamais vues ; le rappel n'entre pas "
+                          "et AP) sur les vidéos de test que celui-ci n'a jamais vues ; le rappel n'entre pas "
                           "dans le verdict", **result})
 
     def save_model(self, experiment_id: str, precision: float, note: str,
@@ -1131,7 +1131,7 @@ class Lab:
                 prod = self.save_model(
                     best["experiment_id"], precision,
                     f"choix automatique de fin de run sur {sid} (le split le plus récent avec un test "
-                    f"réussi) : meilleur rappel val parmi les AP par chaîne à {AP_TIE} près de la "
+                    f"réussi) : meilleur rappel val parmi les AP par vidéo à {AP_TIE} près de la "
                     "meilleure, chez les modèles qui ont réussi leur test final", test=best["test"])
                 return _jsonable({"split_id": sid, "dernier_split": splits[0], "production": prod,
                                   "verifie_sur_test": True, "production_conservee": False,
@@ -1153,7 +1153,7 @@ class Lab:
         prod = self.save_model(best["experiment_id"], precision,
                                f"choix automatique de fin de run sur {last} (le split le plus récent) : "
                                "NON VÉRIFIÉ sur test (aucun modèle n'a réussi son test final), meilleur "
-                               f"rappel val parmi les AP par chaîne à {AP_TIE} près de la meilleure "
+                               f"rappel val parmi les AP par vidéo à {AP_TIE} près de la meilleure "
                                f"({best['test']['statut']})", test=best["test"])
         return _jsonable({"split_id": last, "dernier_split": last, "production": prod,
                           "verifie_sur_test": False, "production_conservee": False, "classement": ranked})
@@ -1189,7 +1189,7 @@ class Lab:
         if vs and vs["production_verifiee"] and (vs["candidat"]["precision"] >= vs["modele_production"]["precision"]
                    and vs["candidat"]["ap"] >= vs["modele_production"]["ap"]):
             return {"statut": "réussi", "motif": (
-                f"meilleur que {vs['production']} (en production au test) sur {vs['chaines']} chaînes "
+                f"meilleur que {vs['production']} (en production au test) sur {vs['chaines']} vidéos "
                 f"qu'il n'a jamais vues : précision {vs['candidat']['precision']} contre "
                 f"{vs['modele_production']['precision']}, AP {vs['candidat']['ap']} contre "
                 f"{vs['modele_production']['ap']}"), **out}

@@ -41,7 +41,7 @@ délégation.
 - Une étape impossible (budget à 0, test final épuisé…) : ne la redemande pas autrement, conclus.
 
 Données : une recherche YouTube cible un sujet, pas un type de montage, et rien ne vérifie ce \
-qu'elle rapporte. Demande au Dataset Builder un volume et de la variété (sujets, langues, chaînes), \
+qu'elle rapporte. Demande au Dataset Builder un volume et de la variété (sujets, langues, styles), \
 jamais des types de montage, sans analyse d'erreurs préalable. Fais ensuite créer un nouveau split \
 et réentraîner la meilleure config dessus.
 
@@ -56,7 +56,7 @@ en production : le code \
 choisit ensuite le meilleur parmi les modèles qui ont réussi leur test (à défaut, le meilleur, \
 marqué non vérifié) et l'ajoute à ton rapport. Un test est réussi dès que la précision visée tient \
 sur test, même si le rappel baisse, ou si le candidat fait mieux que le modèle en production sur les \
-chaînes de test que celui-ci n'a jamais vues. N'annonce pas quel modèle sera en production : c'est le code \
+vidéos de test que celui-ci n'a jamais vues. N'annonce pas quel modèle sera en production : c'est le code \
 qui le décide, après ton rapport (run 010 : rapport « exp_045 reste en production », code : exp_151).
 
 Rapport final, en français : modèle recommandé (id, seuil, split) et pourquoi, verdict du test, \
@@ -83,15 +83,14 @@ def make(lab: Lab, session: Session) -> Agent:
         return ask
 
     def global_status() -> dict:
-        # Volumes seulement : le détail de composition (orientation, chaînes)
+        # Volumes seulement : le détail de composition (orientation)
         # sert aux sous-agents, qui le lisent par leur propre dataset_info.
         info = lab.dataset_info()
         if info.get("dataset_vide"):
             dataset = info
         else:
             d = info["dataset_total_disponible"]
-            dataset = {k: d[k] for k in ("chaines_distinctes", "videos", "moyenne_videos_par_chaine",
-                                         "images_etiquetees", "videos_sans_ajout",
+            dataset = {k: d[k] for k in ("videos", "images_etiquetees", "videos_sans_ajout",
                                          "pourcentage_images_avec_ajout")}
             dataset["budgets"] = info["budgets"]
         return {"dataset_total_disponible": dataset, "production": lab.production_status(),
@@ -148,7 +147,7 @@ def run(goal: str, budget_usd: float, data_budget: int, final_tests: int, annota
         f"`{choice['production']['experiment_id']}` sur `{choice['production']['split_id']}` conservé : "
         f"il a réussi son test final, et aucun modèle d'aucun split n'a réussi le sien. Classement de "
         f"`{choice['split_id']}` (le split le plus récent) :\n\n"
-        + "\n".join(f"- {r['experiment_id']} : AP par chaîne {r['ap_par_chaine']}, rappel val "
+        + "\n".join(f"- {r['experiment_id']} : AP par vidéo {r['ap_par_chaine']}, rappel val "
                     f"{r['val_recall']}, AP {r['ap']}, AUC {r['auc']}, "
                     f"test {r['test']['statut']}" for r in choice["classement"])
         if choice["production_conservee"] else
@@ -156,17 +155,17 @@ def run(goal: str, budget_usd: float, data_budget: int, final_tests: int, annota
         + ("le split le plus récent" if choice["split_id"] == choice["dernier_split"] else
            f"le split le plus récent avec un test réussi ; aucun sur `{choice['dernier_split']}`")
         + f"), seuil {choice['production']['threshold']} : "
-        + (f"meilleur rappel val parmi les AP par chaîne à {AP_TIE} près de la meilleure, chez les "
+        + (f"meilleur rappel val parmi les AP par vidéo à {AP_TIE} près de la meilleure, chez les "
            "modèles qui ont réussi leur test final"
            + (f" (test : {choice['production']['test']['motif']})."
               if choice["production"]["test"].get("motif") else ".")
            if choice["verifie_sur_test"] else
            "**NON VÉRIFIÉ sur test** : aucun modèle de ce split n'a réussi son test final, c'est le "
-           f"meilleur rappel val parmi les AP par chaîne à {AP_TIE} près de la meilleure, chez les modèles "
+           f"meilleur rappel val parmi les AP par vidéo à {AP_TIE} près de la meilleure, chez les modèles "
            + ("non testés." if choice["production"]["test"]["statut"] == "non testé"
               else "testés, tous en échec."))
         + " Classement :\n\n"
-        + "\n".join(f"- {r['experiment_id']} : AP par chaîne {r['ap_par_chaine']}, rappel val "
+        + "\n".join(f"- {r['experiment_id']} : AP par vidéo {r['ap_par_chaine']}, rappel val "
                     f"{r['val_recall']}, AP {r['ap']}, AUC {r['auc']}, "
                     f"test {r['test']['statut']}" for r in choice["classement"]))
     session.finish(report=report)

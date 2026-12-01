@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
 from agents import orchestrator  # noqa: E402
+from agents.runner import for_agents  # noqa: E402
 from model_training_pipeline.lab import Lab  # noqa: E402
 
 CSS = """
@@ -296,6 +297,8 @@ def refresh(examples: dict, summary_usd: float = 0.0) -> list[str]:
         for t in agent.tools:
             key = f"{agent.name}.{t.name}"
             ex = examples.get(key)
+            if ex and isinstance(ex.get("response"), (dict, list)):  # exemples gardés d'un run aussi
+                ex["response"] = for_agents(ex["response"])
             if (t.name not in READ_ONLY and t.name not in REREAD) or not ex or ex.get("missing"):
                 continue
             call = ex.get("call") or {}
@@ -316,6 +319,7 @@ def refresh(examples: dict, summary_usd: float = 0.0) -> list[str]:
                 response["budget_session_usd"] = old.get("budget_session_usd")
                 if "budgets" in old.get("dataset_total_disponible", {}):
                     response["dataset_total_disponible"]["budgets"] = old["dataset_total_disponible"]["budgets"]
+            response = for_agents(response)  # ce que l'agent lit (Tool.call)
             if isinstance(response, list):  # blocs texte et image (show_examples)
                 response = "\n".join(b["text"] if b["type"] == "text" else "<image>" for b in response)
             origin = ex.get("origin") or ex.get("note", "").rstrip(".")

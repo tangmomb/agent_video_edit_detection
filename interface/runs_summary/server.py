@@ -185,6 +185,9 @@ def summarize(run_dir: Path) -> dict:
             inp = {}
         if s["tool"] == "train_model" and isinstance(res, dict) and "experiment_id" in res:
             v = res.get("val", {})
+            # agents.runner.for_agents : ap_par_video dans les runs récents, ap_par_chaine avant
+            if "ap_par_video" in v:
+                v = {**v, "ap_par_chaine": v["ap_par_video"]}
             exps.append({"id": res["experiment_id"], "embeddings": inp.get("embeddings"), "model": inp.get("model", "logreg"),
                          "params": inp.get("params") or {}, "weights": inp.get("weights") or {},
                          "balance": inp.get("balance") or {}, "ap_par_chaine": v.get("ap_par_chaine", v.get("ap")),
@@ -192,9 +195,10 @@ def summarize(run_dir: Path) -> dict:
                          "recall": v.get("recall"), "fp": v.get("fp"), "fn": v.get("fn")})
         elif s["tool"] == "make_split" and isinstance(res, dict) and "split_id" in res:
             splits.append(res["split_id"])
-            # chaînes du dev et du test (anciens runs : absentes)
+            # vidéos du dev et du test, une par chaîne (anciens runs : absentes)
             per_call.setdefault(s.get("call"), {}).setdefault("splits", []).append(
-                {"id": res["split_id"], **{part: (res.get(part) or {}).get("chaines_distinctes") for part in ("dev", "test")}})
+                {"id": res["split_id"], **{part: ((res.get(part) or {}).get("chaines_distinctes")
+                                                 or (res.get(part) or {}).get("videos")) for part in ("dev", "test")}})
         elif s["tool"] == "generate_data" and isinstance(res, dict):
             videos += res.get("videos_collectees") or 0
             annotation += res.get("cout_annotation_usd") or 0.0

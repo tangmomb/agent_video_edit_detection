@@ -86,7 +86,31 @@ class Tool:
         if isinstance(result, str) or (isinstance(result, list) and result and isinstance(result[0], dict)
                                        and result[0].get("type") in ("text", "image")):
             return result
-        return json.dumps(result, ensure_ascii=False)
+        return json.dumps(for_agents(result), ensure_ascii=False)
+
+
+# Une seule vidéo par chaîne YouTube (collecte) : les agents parlent de vidéos. Les fichiers gardent
+# les noms du Lab (ap_par_chaine dans metrics.json…), seule la réponse des outils est traduite.
+AGENT_KEYS = {"ap_par_chaine": "ap_par_video", "chaines_par_tirage": "videos_par_tirage",
+              "chaines": "videos"}
+# Comptes de chaînes égaux aux comptes de vidéos voisins : n'apprennent rien à l'agent.
+AGENT_DROP = {"chaines_distinctes", "moyenne_videos_par_chaine", "chaines_dev", "chaines_test"}
+
+
+def for_agents(obj: Any) -> Any:
+    """Réponse d'outil telle que la lit un agent : clés de AGENT_KEYS renommées (sauf si le nouveau
+    nom existe déjà à côté), clés de AGENT_DROP retirées, à toute profondeur."""
+    if isinstance(obj, list):
+        return [for_agents(v) for v in obj]
+    if not isinstance(obj, dict):
+        return obj
+    out = {}
+    for k, v in obj.items():
+        if k in AGENT_DROP:
+            continue
+        new = AGENT_KEYS.get(k, k)
+        out[new if new == k or new not in obj else k] = for_agents(v)
+    return out
 
 
 @dataclass

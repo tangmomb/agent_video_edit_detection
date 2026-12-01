@@ -41,7 +41,7 @@ payant : pas à chaque expérience.
 - Arrête-toi quand le lot demandé est fait ou que les résultats ne bougent plus.
 
 Rapport final, court, en français : le split (et pourquoi si tu l'as créé) ; par expérience, id, \
-hypothèse, AP par chaîne, rappel à 90 % et effet sur l'erreur visée ; ton meilleur candidat \
+hypothèse, AP par vidéo, rappel à 90 % et effet sur l'erreur visée ; ton meilleur candidat \
 (règle de la partie Mesure) et pourquoi ; ce que tu essaierais ensuite."""
 
 
@@ -56,8 +56,8 @@ def make(lab: Lab, session=None) -> Agent:
             list_experiments_tool(lab),
             Tool(
                 name="make_split",
-                description="Crée un split sur toutes les vidéos actuelles : un test (150 chaînes au plus), "
-                            "le reste en dev, découpé en plis par chaîne. Renvoie son id et sa composition.",
+                description="Crée un split sur toutes les vidéos actuelles : un test (150 vidéos au plus), "
+                            "le reste en dev, découpé en plis par vidéo. Renvoie son id et sa composition.",
                 input_schema={
                     "type": "object",
                     "properties": {
@@ -66,7 +66,7 @@ def make(lab: Lab, session=None) -> Agent:
                         # un minimum ou un maximum décimal (run 016 : « '0.4' is not of type 'number' »,
                         # alors que le même schéma passe en appel direct).
                         "test_ratio": {"type": "number",
-                                       "description": "Part des chaînes en test, de 0.05 à 0.4 (défaut 0.2)."},
+                                       "description": "Part des vidéos en test, de 0.05 à 0.4 (défaut 0.2)."},
                         "stratify": {"type": "array", "items": {"type": "string", "enum": list(STRATIFY_KEYS)},
                                      "description": "Caractéristiques réparties à parts égales entre dev, test "
                                                     "et plis (clip_vide : vidéo sans aucun ajout). Défaut : "
@@ -80,7 +80,7 @@ def make(lab: Lab, session=None) -> Agent:
             Tool(
                 name="train_model",
                 description="Entraîne un classifieur sur des embeddings figés et le mesure sur val du dernier "
-                            "split. Renvoie l'id d'expérience, l'AP par chaîne, le rappel à 90 % (FP, FN) et "
+                            "split. Renvoie l'id d'expérience, l'AP par vidéo, le rappel à 90 % (FP, FN) et "
                             "l'effet de balance et weights.",
                 input_schema={
                     "type": "object",
@@ -99,12 +99,12 @@ def make(lab: Lab, session=None) -> Agent:
                                   "description": "logreg (frontière droite) ou mlp (petit réseau, frontière "
                                                  "courbe). Aucun n'est privilégié."},
                         "params": {"type": "object",
-                                   "description": "Frein contre l'apprentissage par cœur des chaînes : logreg C "
+                                   "description": "Frein contre l'apprentissage par cœur des vidéos : logreg C "
                                                   "(défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; mlp "
                                                   "alpha (défaut 1, de 0.0001 à 10, plus grand = plus freiné). "
                                                   "mlp seul : hidden, tailles des couches (défaut [256]). Les "
                                                   "deux : pca (int), classes équilibrées d'office ; le mlp "
-                                                  "s'arrête sur des chaînes mises de côté."},
+                                                  "s'arrête sur des vidéos mises de côté."},
                         "balance": {"type": "object", "additionalProperties": {"type": "number"},
                                     "description": "{groupe: facteur de 0 à 10} sur les images d'entraînement : "
                                                    "sous 1 on en garde cette part, au-dessus on les duplique. "

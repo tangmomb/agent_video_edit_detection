@@ -8,11 +8,12 @@ from .runner import Tool
 # Contexte de tous les agents ; MEASURE s'y ajoute pour ceux qui entraînent, mesurent ou décident.
 CONTEXT = """Projet : un classifieur qui dit si une image de vidéo YouTube contient un ajout de montage \
 (texte, sous-titres, logo, bandeau, image incrustée, cadre, effet graphique : tout ce qui ne vient \
-pas de la caméra). Une image par seconde de vidéo. Partout, « chaîne » veut dire chaîne YouTube, et \
-chaque vidéo vient d'une chaîne différente.
+pas de la caméra). Une image par seconde de vidéo. Une seule vidéo par chaîne YouTube : deux \
+vidéos d'une chaîne partagent son habillage, donc une vidéo jamais vue vient aussi d'une chaîne \
+jamais vue.
 
-Objectif : le meilleur rappel à 90 % de précision (abrégé « rappel à 90 % »), sur des chaînes \
-YouTube que le modèle n'a jamais vues. Le temps de calcul ne compte pas.
+Objectif : le meilleur rappel à 90 % de précision (abrégé « rappel à 90 % »), sur des vidéos que \
+le modèle n'a jamais vues. Le temps de calcul ne compte pas.
 
 Données : chaque image est étiquetée par trois LLM de vision, seulement s'ils sont d'accord.
 
@@ -27,15 +28,15 @@ Ne retente pas une action refusée en changeant seulement ses paramètres.
 MEASURE = """
 
 Mesure :
-- Un split sépare les vidéos en dev et test, par chaîne. Il ne change plus, et chaque split a son \
-propre test.
-- val est une validation croisée par chaîne sur dev : chaque image est prédite par un modèle qui \
-n'a jamais vu sa chaîne. On décide sur val ; test sert seulement à vérifier un candidat à la fin.
+- Un split sépare les vidéos en dev et test, chacune entière d'un côté. Il ne change plus, et \
+chaque split a son propre test.
+- val est une validation croisée par vidéo sur dev : chaque image est prédite par un modèle qui \
+n'a jamais vu sa vidéo. On décide sur val ; test sert seulement à vérifier un candidat à la fin.
 - Le seuil est fixé par le code sur val, prudemment, puis appliqué tel quel sur test.
-- AP par chaîne : l'AP (qualité du classement, tous seuils confondus) calculée sur les images de \
-val de chaque chaîne, puis moyennée. Elle dit si le modèle reconnaît les ajouts sur des chaînes \
+- AP par vidéo : l'AP (qualité du classement, tous seuils confondus) calculée sur les images de \
+val de chaque vidéo, puis moyennée. Elle dit si le modèle reconnaît les ajouts sur des vidéos \
 jamais vues.
-- Meilleur modèle : parmi ceux dont l'AP par chaîne est à moins de 0,005 de la meilleure, celui \
+- Meilleur modèle : parmi ceux dont l'AP par vidéo est à moins de 0,005 de la meilleure, celui \
 de meilleur rappel à 90 %. Le code choisit la production ainsi.
 - Deux expériences ne se comparent que sur le même split : n'écris jamais d'écart de score entre \
 deux splits. Pour mesurer ce qu'apporte un nouveau split, on y réentraîne la meilleure config \
@@ -91,7 +92,7 @@ def list_experiments_tool(lab: Lab, brief: bool = False) -> Tool:
     description = ("Le modèle en production, puis le dernier split : candidat_a_tester (la prochaine "
                    "expérience à passer au test final, choisie par la règle du meilleur modèle) et ses "
                    "expériences : " + shown + ". "
-                   "Une ligne par expérience : config → AP par chaîne, rappel à 90 % (FP, FN), test "
+                   "Une ligne par expérience : config → AP par vidéo, rappel à 90 % (FP, FN), test "
                    "final. Pour chaque ancien split, sa meilleure expérience.")
     return Tool(
         name="list_experiments",

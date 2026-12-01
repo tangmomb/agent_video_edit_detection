@@ -27,7 +27,7 @@ plus rien donner. « aucune nouvelle vidéo YouTube » : change de requête ou d
 d'annotation limite le volume.
 
 Rapport final, court, en français : ce que tu as collecté et pourquoi, le dataset après collecte \
-(chaînes, vidéos, images étiquetées et sans étiquette, orientation), ce qui reste rare, les échecs \
+(vidéos, images étiquetées et sans étiquette, orientation), ce qui reste rare, les échecs \
 et les budgets restants."""
 
 
