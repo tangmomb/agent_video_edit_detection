@@ -77,6 +77,12 @@
         color: var(--muted);
         max-width: 680px;
       }
+      header p.rule {
+        margin-top: 10px;
+      }
+      header p.rule b {
+        color: var(--fg);
+      }
       .legend {
         display: flex;
         gap: 18px;
@@ -825,6 +831,13 @@
           (<code>lab.select_production</code>), jamais un agent, et applique
           toujours la même règle.
         </p>
+        <p class="rule">
+          <b>Une seule vidéo par chaîne YouTube.</b> Deux vidéos d'une même
+          chaîne partagent son habillage (logo, police, bandeaux) : le modèle
+          pourrait reconnaître la chaîne au lieu de voir l'ajout. La collecte
+          écarte donc toute chaîne déjà présente, et dans toute la suite,
+          « une vidéo » veut aussi dire « une chaîne ».
+        </p>
         <div class="legend">
           <span class="l-agent">fait par un agent</span>
           <span class="l-code">fait par le code, règle fixe</span>
@@ -855,7 +868,7 @@
 
               <div class="split-viz">
                 <div class="cap">
-                  Exemple : <code>split_004</code>, 74 chaînes
+                  Exemple : <code>split_004</code>, 74 vidéos
                 </div>
                 <div class="bar">
                   <div class="fold">pli 1</div>
@@ -867,9 +880,9 @@
                 </div>
                 <div class="bar-labels">
                   <div class="dev">
-                    <b>dev</b> · 59 chaînes · 5 plis → le <b>val</b>
+                    <b>dev</b> · 59 vidéos · 5 plis → le <b>val</b>
                   </div>
-                  <div class="test"><b>test</b> · 15 chaînes</div>
+                  <div class="test"><b>test</b> · 15 vidéos</div>
                 </div>
               </div>
 
@@ -883,40 +896,37 @@
 
                 <dt>Comment</dt>
                 <dd>
-                  Toutes les vidéos actuelles, groupées par
-                  <b>chaîne YouTube</b> : une chaîne va tout entière d'un côté
-                  (dev ou test), car ses vidéos sont susceptibles d'avoir des
-                  habillages graphiques similaires. Deux découpages sont faits
-                  l'un après l'autre, pas d'un coup sur six parties :
+                  Toutes les vidéos actuelles, chacune tout entière d'un côté
+                  (dev ou test) avec toutes ses images. Deux découpages sont
+                  faits l'un après l'autre, pas d'un coup sur six parties :
                   <ol class="twosteps">
                     <li class="s-dev">
-                      <b>1. D'abord dev et test</b>, sur toutes les chaînes, à
-                      la création du split : 20 % des chaînes par défaut
+                      <b>1. D'abord dev et test</b>, sur toutes les vidéos, à
+                      la création du split : 20 % des vidéos par défaut
                       (l'agent peut choisir de 5 à 40 % avec
                       <code>test_ratio</code>), 150 au plus, vont en
-                      <b>test</b>, le reste en <b>dev</b>. Puisqu'on a qu'une
-                      vidéo par chaine, chaque chaine a des caractéristiques de
-                      format ou d'ajout au montage ("paysage", "portrait", "clip
-                      vide"). On sait alors qu'on va devoir respecter ce ratio
-                      de caractéristiques entre dev et test.
+                      <b>test</b>, le reste en <b>dev</b>. Chaque vidéo a des
+                      caractéristiques de format ou d'ajout au montage
+                      ("paysage", "portrait", "clip vide"), et on respecte ce
+                      même ratio pour chaque caractéristique entre dev et test.
                       <div class="example-note">
                         <span class="ex-tag">Exemple</span>
                         Si l'agent dit que test doit représenter 20 % des
-                        chaînes, alors 20 % des chaînes « portrait » doivent
+                        vidéos, alors 20 % des vidéos « portrait » doivent
                         aller dans test. Pareil pour les autres
                         caractéristiques.
                       </div>
                     </li>
                     <li class="s-fold">
-                      <b>2. Puis les plis</b>, sur les seules chaînes de dev (le
+                      <b>2. Puis les plis</b>, sur les seules vidéos de dev (le
                       test n'y entre pas) : dev est découpé en 5 plis de 20 %,
-                      toujours par chaîne et avec les mêmes quotas de
+                      toujours par vidéo et avec les mêmes quotas de
                       caractéristiques par pli (sauf choix contraire, rare, de
                       l'agent).
                       <div class="example-note">
                         <span class="ex-tag">Exemple</span>
-                        Chaque pli aura 20 % des chaines "clip vide" des chaines
-                        de dev.
+                        Chaque pli aura 20 % des vidéos "clip vide" de
+                        dev.
                       </div>
                       Chaque pli est prédit par un modèle entraîné sur les 4
                       autres : c'est le <b>val</b>.
@@ -932,48 +942,48 @@
                 <dd class="wide">
                   <div class="subbox">
                     <h4>Comment on gère les arrondis</h4>
-                    Un pourcentage de chaînes tombe rarement sur un nombre
+                    Un pourcentage de vidéos tombe rarement sur un nombre
                     entier. Deux arrondis sont faits, de deux façons différentes
                     :
                     <ol>
                       <li>
-                        <b>Le nombre de chaînes de chaque partie</b> : chaque
+                        <b>Le nombre de vidéos de chaque partie</b> : chaque
                         partie reçoit d'abord la partie entière de sa part ; les
-                        chaînes qui restent vont, une par une, aux parties dont
+                        vidéos qui restent vont, une par une, aux parties dont
                         les décimales sont les plus grandes. Le total retombe
-                        toujours exactement sur le nombre de chaînes.
+                        toujours exactement sur le nombre de vidéos.
                         <div class="example-note">
                           <span class="ex-tag">Exemple</span>
                           dev et test de <code>split_004</code> : 20 % de 74
-                          chaînes = 14,8 pour test, 80 % = 59,2 pour dev. On
-                          donne d'abord 14 et 59, soit 73 : il reste 1 chaîne,
+                          vidéos = 14,8 pour test, 80 % = 59,2 pour dev. On
+                          donne d'abord 14 et 59, soit 73 : il reste 1 vidéo,
                           qui va à test (décimales 0,8 contre 0,2). Résultat :
                           15 en test, 59 en dev.
                         </div>
                         <div class="example-note">
                           <span class="ex-tag">Exemple</span>
-                          les plis : 59 chaînes de dev / 5 = 11,8 par pli. On
+                          les plis : 59 vidéos de dev / 5 = 11,8 par pli. On
                           donne d'abord 11 à chacun, soit 55 : il reste 4
-                          chaînes. Les cinq plis ont les mêmes décimales (0,8),
+                          vidéos. Les cinq plis ont les mêmes décimales (0,8),
                           donc les 4 premiers en reçoivent une. Résultat : 12,
                           12, 12, 12 et 11.
                         </div>
                       </li>
                       <li>
                         <b>Les caractéristiques</b> (portrait, paysage, sans
-                        ajout) : rien n'est arrondi à l'avance. Chaque chaîne va
+                        ajout) : rien n'est arrondi à l'avance. Chaque vidéo va
                         dans la partie la plus en retard sur sa cible, ce qui
                         tombe en pratique sur l'entier le plus proche, sans que
                         ce soit garanti.
                         <div class="example-note">
                           <span class="ex-tag">Exemple</span>
                           en test de <code>split_004</code> : 20 % des 18
-                          chaînes portrait = 3,6 → 4 ; 20 % des 11 sans ajout =
+                          vidéos portrait = 3,6 → 4 ; 20 % des 11 sans ajout =
                           2,2 → 2 ; 20 % des 56 paysage = 11,2 → 11.
                         </div>
                         <div class="example-note">
                           <span class="ex-tag">Exemple</span>
-                          dans les plis : les 14 chaînes portrait de dev / 5 =
+                          dans les plis : les 14 vidéos portrait de dev / 5 =
                           2,8 par pli → 3, 3, 3, 3 et 2 ; les 9 sans ajout / 5 =
                           1,8 → 2, 2, 1, 2 et 2.
                         </div>
@@ -982,21 +992,21 @@
                   </div>
                   <div class="subbox alt">
                     <h4>Des plis proches, mais pas identiques</h4>
-                    Les plis ont donc presque le même nombre de chaînes (à une
+                    Les plis ont donc presque le même nombre de vidéos (à une
                     près), mais pas le même nombre d'images : la répartition
-                    compte des chaînes, pas des images, et les vidéos n'ont pas
+                    compte des vidéos, pas des images, et les vidéos n'ont pas
                     toutes la même durée (une image par seconde) et le même
                     nombre d'images annotées. La part d'images avec ajout varie
                     elle aussi d'un pli à l'autre.
                     <div class="example-note">
                       <span class="ex-tag">Exemple</span>
                       les plis de <code>split_004</code> : le pli 5 a le moins
-                      de chaînes, mais le plus d'images.
+                      de vidéos, mais le plus d'images.
                       <table class="mini">
                         <thead>
                           <tr>
                             <th>pli</th>
-                            <th>chaînes</th>
+                            <th>vidéos</th>
                             <th>images étiquetées</th>
                             <th>avec ajout</th>
                           </tr>
@@ -1113,8 +1123,8 @@
               </div>
               <p>
                 Entraîne une expérience sur le dernier split et la mesure sur
-                <b>val</b> (validation croisée par chaîne : chaque image est
-                prédite par un modèle qui n'a jamais vu sa chaîne).
+                <b>val</b> (validation croisée par vidéo : chaque image est
+                prédite par un modèle qui n'a jamais vu sa vidéo).
               </p>
               <p>
                 L'agent choisit d'abord le <b>classifieur</b> :
@@ -1385,7 +1395,7 @@
                     </li>
                     <li>
                       Plus <code>C</code> est petit, plus la frontière reste
-                      simple, ce qui aide sur des chaînes nouvelles.
+                      simple, ce qui aide sur des vidéos nouvelles.
                     </li>
                     <li>
                       Les deux classes sont équilibrées d'office : les images
@@ -1434,11 +1444,11 @@
                     <li>
                       Plus souple : il peut saisir des combinaisons (un texte
                       <i>et</i> en bas de l'image), mais aussi apprendre par
-                      cœur l'habillage des chaînes vues.
+                      cœur l'habillage des vidéos vues.
                     </li>
                     <li>
                       L'entraînement s'arrête seul quand il ne progresse plus
-                      sur 15 % des <b>chaînes</b> mises de côté, jamais vues :
+                      sur 15 % des <b>vidéos</b> mises de côté, jamais vues :
                       la même question que val.
                     </li>
                     <li>
@@ -1450,7 +1460,7 @@
                     <span class="ex-tag">Exemple</span>
                     6 expériences <code>mlp</code> sur les 78 de
                     <code>split_005</code> (run 012, à égalité avec la logreg) :
-                    toutes perdent, la meilleure à 0,8977 d'AP par chaîne contre
+                    toutes perdent, la meilleure à 0,8977 d'AP par vidéo contre
                     0,9266 pour la meilleure logreg.
                   </div>
                 </div>
@@ -1463,12 +1473,12 @@
                   <li>
                     <b>5 entraînements.</b> Pour chaque pli, un modèle est
                     entraîné sur les 4 autres et prédit les images de ce pli,
-                    dont il n'a jamais vu les chaînes.
+                    dont il n'a jamais vu les vidéos.
                   </li>
                   <li>
                     <b>Les prédictions sont réunies.</b> Chaque image de dev a
                     exactement un score, venu du modèle qui ne l'a pas vue : 1
-                    833 scores, 58 chaînes.
+                    833 scores, 58 vidéos.
                   </li>
                   <li>
                     <b>Tout se mesure sur l'ensemble réuni</b>, pas pli par pli
@@ -1514,14 +1524,14 @@
                     <code>model.pkl</code>, chacun avec sa propre mise à
                     l'échelle. Une nouvelle image passe dans les 5, et son score
                     est la <b>moyenne des 5 scores</b>. Chacun des 5 a vu 80 %
-                    des chaînes de dev ; ensemble, ils les couvrent toutes.
+                    des vidéos de dev ; ensemble, ils les couvrent toutes.
                   </li>
                 </ol>
                 <table class="mini folds">
                   <thead>
                     <tr>
                       <th>pli</th>
-                      <th>chaînes</th>
+                      <th>vidéos</th>
                       <th>images</th>
                       <th>ajouts</th>
                       <th>précision</th>
@@ -1582,7 +1592,7 @@
               </div>
               <p>
                 Dans les deux cas, le code fixe ensuite le <b>seuil</b> prudent
-                qui tient 90 % de précision (200 tirages de chaînes, 95<sup
+                qui tient 90 % de précision (200 tirages de vidéos, 95<sup
                   >e</sup
                 >
                 centile), enregistré avec l'expérience.
@@ -1602,27 +1612,27 @@
                   </li>
                   <li>
                     <b>Le seuil simple.</b> Sur les prédictions val (1 833
-                    images, 58 chaînes), le seuil le plus bas qui tient 90 % :
-                    <b>0,321</b>. Mais il tient pile sur <i>ces</i> chaînes :
-                    chaque chaîne a son habillage, qui ré-organise l'espace
+                    images, 58 vidéos), le seuil le plus bas qui tient 90 % :
+                    <b>0,321</b>. Mais il tient pile sur <i>ces</i> vidéos :
+                    chaque vidéo a son habillage, qui ré-organise l'espace
                     vectoriel.
                   </li>
                   <li>
-                    <b>200 tirages de chaînes.</b> On simule d'autres jeux de
-                    chaînes, de la taille du test (15 chaînes) : on pioche 15
-                    fois une chaîne parmi les 58, <b>avec remise</b> (une chaîne
+                    <b>200 tirages de vidéos.</b> On simule d'autres jeux de
+                    vidéos, de la taille du test (15 vidéos) : on pioche 15
+                    fois une vidéo parmi les 58, <b>avec remise</b> (une vidéo
                     peut sortir plusieurs fois, d'autres pas du tout), et on
                     recalcule le seuil qui tient 90 % de précision sur ce jeu.
                     200 fois. Les seuils obtenus vont de <b>0,001 à 0,835</b>
                     (milieu 0,31) : sur un petit jeu, le bon seuil dépend
-                    beaucoup des chaînes.
+                    beaucoup des vidéos.
                   </li>
                   <li>
                     <b>Le 95<sup>e</sup> centile.</b> On trie les 200 seuils et
                     on garde celui que seuls 5 % dépassent : <b>0,729</b>. Il
-                    aurait tenu 90 % sur environ 95 % des jeux de chaînes
+                    aurait tenu 90 % sur environ 95 % des jeux de vidéos
                     simulés. Au 90<sup>e</sup> centile (jusqu'au 13/11), un test
-                    sur dix environ échouait par simple tirage des chaînes.
+                    sur dix environ échouait par simple tirage des vidéos.
                   </li>
                   <li>
                     <b>Enregistré.</b> Ce seuil est écrit dans
@@ -1653,8 +1663,8 @@
                 </table>
                 <p class="emb-note">
                   Environ 8 points de rappel sacrifiés ici, parce que le test de
-                  ce split ne comptait que 15 chaînes. Sur les splits récents
-                  (environ 128 chaînes de test), l'écart tombe sous 1 point.
+                  ce split ne comptait que 15 vidéos. Sur les splits récents
+                  (environ 128 vidéos de test), l'écart tombe sous 1 point.
                 </p>
               </div>
             </div>
@@ -1665,7 +1675,7 @@
             <span class="marker">C</span>
             <div class="card">
               <div class="card-head">
-                <h3>Tester sur des chaînes jamais vues</h3>
+                <h3>Tester sur des vidéos jamais vues</h3>
                 <span class="who">Evaluator · <code>final_test</code></span>
               </div>
               <p>
@@ -1679,19 +1689,19 @@
               <ol class="twosteps">
                 <li class="s-fold">
                   <b>Les candidats potentiels</b> : les expériences dont l'AP
-                  par chaîne sur val est à moins de <b>0,005</b> de la
+                  par vidéo sur val est à moins de <b>0,005</b> de la
                   meilleure. Elles reconnaissent à peu près aussi bien les
-                  ajouts sur des chaînes jamais vues ; l'écart entre elles est
+                  ajouts sur des vidéos jamais vues ; l'écart entre elles est
                   du bruit.
                   <div class="subbox">
                     <h4>
-                      L'AP par chaîne, pas à pas · chiffres de
+                      L'AP par vidéo, pas à pas · chiffres de
                       <code>exp_151</code>
                     </h4>
                     <ol>
                       <li>
                         <b>Ce qu'elle mesure</b> : si le modèle
-                        <b>classe</b> bien les images d'une chaîne, celles avec
+                        <b>classe</b> bien les images d'une vidéo, celles avec
                         ajout en haut, celles sans en bas. Aucun seuil
                         n'intervient.
                       </li>
@@ -1742,14 +1752,14 @@
                         </div>
                       </li>
                       <li>
-                        <b>Une vraie chaîne</b> : on prend une chaîne et ses
+                        <b>Une vraie vidéo</b> : on prend une vidéo et ses
                         images, et on les note avec
                         <b
                           >le modèle de plis dont l'entraînement n'a pas inclus
-                          le pli de cette chaîne</b
+                          le pli de cette vidéo</b
                         >
                         : un seul des 5 modèles, pas leur moyenne (les 4 autres
-                        ont vu la chaîne). Ici la vidéo
+                        ont vu la vidéo). Ici la vidéo
                         <code>yt_FZVMB8mrNO0</code>, dans le pli 2 : ses 9
                         images sont notées par le modèle entraîné sur les plis
                         1, 3, 4 et 5.
@@ -1820,7 +1830,7 @@
                           <td>7/9 = 0,78</td>
                         </tr>
                         <tr class="total">
-                          <td colspan="3">AP de la chaîne</td>
+                          <td colspan="3">AP de la vidéo</td>
                           <td>
                             (1 + 1 + 1 + 0,80 + 0,83 + 0,86 + 0,78) / 7 = 0,895
                           </td>
@@ -1829,9 +1839,9 @@
                     </table>
                     <ol start="4">
                       <li>
-                        <b>Par chaîne, puis la moyenne</b> : on fait ce calcul
-                        pour chaque chaîne qui a les deux classes. Sur les 58
-                        chaînes de dev, 24 en ont (9 n'ont aucun ajout, 25 n'ont
+                        <b>Par vidéo, puis la moyenne</b> : on fait ce calcul
+                        pour chaque vidéo qui a les deux classes. Sur les 58
+                        vidéos de dev, 24 en ont (9 n'ont aucun ajout, 25 n'ont
                         que des ajouts : rien à classer). Moyenne des 24 AP :
                         <b>0,9742</b> ; 8 sont parfaites, la plus faible vaut
                         0,865.
@@ -1839,48 +1849,48 @@
                       <li>
                         <b>Pourquoi ce critère</b> : on veut un modèle qui
                         distingue un ajout d'une image brute, pas un modèle qui
-                        reconnaît une chaîne. L'AP par chaîne mesure la première
+                        reconnaît une vidéo. L'AP par vidéo mesure la première
                         chose ; les mesures globales mélangent les deux.
                         <ul>
                           <li>
                             <b
                               >Une mesure globale récompense la reconnaissance
-                              de l'habillage d'une chaîne.</b
+                              de l'habillage d'une vidéo.</b
                             >
-                            Sur les 58 chaînes de dev, 25 n'ont que des images
+                            Sur les 58 vidéos de dev, 25 n'ont que des images
                             avec ajout et 9 n'en ont aucune. Un modèle qui
-                            apprend « ce style de chaîne est monté, celui-là non
+                            apprend « ce style de vidéo est monté, celui-là non
                             » met les 25 en haut et les 9 en bas : les mesures
                             globales le récompensent, sans qu'il sache voir un
-                            ajout. L'AP par chaîne ignore ces 34 chaînes et ne
-                            pose qu'une question : <b>dans une même chaîne</b>,
+                            ajout. L'AP par vidéo ignore ces 34 vidéos et ne
+                            pose qu'une question : <b>dans une même vidéo</b>,
                             même habillage, l'image avec ajout passe-t-elle
                             au-dessus de celle sans ? C'est ce qui servira sur
-                            une chaîne jamais vue.
+                            une vidéo jamais vue.
                           </li>
                           <li>
-                            <b>Chaque chaîne décale ses scores.</b> Un seuil
-                            unique coupe mal une chaîne notée un peu trop haut
-                            ou trop bas : au seuil 0,729, la chaîne ci-dessus
+                            <b>Chaque vidéo décale ses scores.</b> Un seuil
+                            unique coupe mal une vidéo notée un peu trop haut
+                            ou trop bas : au seuil 0,729, la vidéo ci-dessus
                             rate 4 de ses 7 ajouts (rangs 5, 6, 7 et 9), alors
                             que son classement est presque bon.
                             Le rappel et la précision punissent ce décalage,
-                            l'AP par chaîne non : le décalage est traité à part,
+                            l'AP par vidéo non : le décalage est traité à part,
                             par le seuil prudent.
                           </li>
                           <li>
-                            <b>Une grosse chaîne ne décide pas seule.</b> Dans
-                            une mesure globale, une chaîne de 113 images pèse 12
-                            fois plus qu'une de 9. Ici chaque chaîne compte pour
-                            une voix, comme les chaînes inconnues que le modèle
+                            <b>Une grosse vidéo ne décide pas seule.</b> Dans
+                            une mesure globale, une vidéo de 113 images pèse 12
+                            fois plus qu'une de 9. Ici chaque vidéo compte pour
+                            une voix, comme les vidéos inconnues que le modèle
                             rencontrera.
                           </li>
                           <li>
                             <b>En pratique, ça choisit mieux.</b> Sur le banc b2
                             (384 expériences), choisir directement par rappel
                             val retenait souvent des modèles qui tenaient mal
-                            sur des chaînes cachées ; choisir par AP par chaîne
-                            a pris le meilleur modèle sur ces chaînes dans 19
+                            sur des vidéos cachées ; choisir par AP par vidéo
+                            a pris le meilleur modèle sur ces vidéos dans 19
                             runs sur 30, contre 5 par le rappel val.
                           </li>
                         </ul>
@@ -1906,14 +1916,14 @@
               <div class="subbox">
                 <h4>
                   Run 012 sur <code>split_005</code> · 78 expériences,
-                  meilleure AP par chaîne 0,9266 (exp_227) · seuil de l'époque
+                  meilleure AP par vidéo 0,9266 (exp_227) · seuil de l'époque
                   (80<sup>e</sup> centile)
                 </h4>
                 <table class="mini folds">
                   <thead>
                     <tr>
                       <th style="width: 80px">expérience</th>
-                      <th>AP par chaîne</th>
+                      <th>AP par vidéo</th>
                       <th>rappel val à 90 %</th>
                       <th></th>
                     </tr>
@@ -1952,16 +1962,16 @@
                   </tbody>
                 </table>
                 <p class="emb-note">
-                  37 candidats potentiels (AP par chaîne ≥ 0,9216) ; ici les 5
-                  meilleurs rappels. exp_215 n'a pas la meilleure AP par chaîne,
+                  37 candidats potentiels (AP par vidéo ≥ 0,9216) ; ici les 5
+                  meilleurs rappels. exp_215 n'a pas la meilleure AP par vidéo,
                   mais il est dans la marge et a le meilleur rappel.
                 </p>
                 <p class="emb-note">
                   Au réglage actuel (95<sup>e</sup> centile, tirages de 14
-                  chaînes, la taille du test de <code>split_005</code>), le
+                  vidéos, la taille du test de <code>split_005</code>), le
                   candidat serait <code>exp_239</code> : rappel val 85,8 % au
                   seuil 0,867, devant <code>exp_216</code> (85,5 %) et
-                  <code>exp_204</code> (85,3 %). Avec si peu de chaînes de test,
+                  <code>exp_204</code> (85,3 %). Avec si peu de vidéos de test,
                   le seuil prudent monte beaucoup.
                 </p>
               </div>
@@ -1969,7 +1979,7 @@
                 L'orchestrateur et l'Evaluator lisent ce candidat dans
                 <code>list_experiments</code> ; l'Evaluator le teste avec
                 <code>final_test</code>, un à la fois, 2 par run au plus :
-                <b>ce même seuil</b> sur le <b>test</b> du split, des chaînes
+                <b>ce même seuil</b> sur le <b>test</b> du split, des vidéos
                 jamais vues. L'outil est verrouillé : il refuse toute autre
                 expérience que <code>candidat_a_tester</code>, et toute autre
                 précision que 90 %. L'agent lance le test, il ne choisit pas quoi
@@ -2054,9 +2064,9 @@
                 groupes.
               </p>
               <p>
-                On garde ceux dont l'<b>AP par chaîne</b> sur val est à moins de
+                On garde ceux dont l'<b>AP par vidéo</b> sur val est à moins de
                 <b>0,005</b> de la meilleure (ils reconnaissent aussi bien les
-                ajouts sur des chaînes nouvelles), puis on prend celui qui a le
+                ajouts sur des vidéos nouvelles), puis on prend celui qui a le
                 <b>meilleur rappel</b> sur val (la part des ajouts trouvés, au
                 seuil qui tient 90 % de précision).
               </p>
@@ -2114,7 +2124,7 @@
             <code>split_004</code>.
           </li>
           <li>
-            Candidat à tester : meilleure AP par chaîne exp_227 (0,9266) ; 37
+            Candidat à tester : meilleure AP par vidéo exp_227 (0,9266) ; 37
             expériences dans les 0,005 (≥ 0,9216) → meilleur rappel val :
             <b>exp_215</b> (93,7 %), <code>clip_b32:full</code>, logreg
             <code>C</code> = 0,02, <code>weights</code> clip_vide × 10.

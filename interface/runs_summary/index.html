@@ -268,7 +268,7 @@ function stepFacts(e) {
   for (const sp of e.splits || []) {
     f.push(`<span>nouveau split <b>${esc(sp.id)}</b></span>`);
     // dev aux couleurs du Model Researcher, qui y travaille ; test à celles de l'Evaluator, seul à y accéder
-    if (sp.dev != null) f.push(`<span>chaînes <span class="dev">dev</span>/<span class="test">test</span> ` +
+    if (sp.dev != null) f.push(`<span>vidéos <span class="dev">dev</span>/<span class="test">test</span> ` +
       `<b class="dev">${sp.dev}</b>/<b class="test">${sp.test ?? "?"}</b></span>`);
   }
   const q = (e.requetes || []).map((x) =>
@@ -295,8 +295,8 @@ function detail(r) {
       <td>${(e.embeddings || []).map((x) => `<code>${esc(x)}</code>`).join(" ")}<br><span class="muted">${esc(config(e))}</span></td>
       <td class="r"><span class="apbar"><i style="width:${Math.max(0, ((e.ap_par_chaine ?? 0) - 0.8) / 0.2 * 100)}%"></i></span>${dec(e.ap_par_chaine)}</td>
       <td class="r">${pct(e.recall)}</td></tr>`).join("");
-  const expBox = exps.length ? `<table><thead><tr><th>exp</th><th>config</th><th class="r">${old ? "AP" : "AP / chaîne"}</th><th class="r">rappel</th></tr></thead><tbody>${rows}</tbody></table>
-      ${exps.length > top.length ? `<p class="empty" style="margin:8px 0 0">et ${exps.length - top.length} autres, moins bonnes en ${old ? "AP" : "AP par chaîne"}.</p>` : ""}`
+  const expBox = exps.length ? `<table><thead><tr><th>exp</th><th>config</th><th class="r">${old ? "AP" : "AP / vidéo"}</th><th class="r">rappel</th></tr></thead><tbody>${rows}</tbody></table>
+      ${exps.length > top.length ? `<p class="empty" style="margin:8px 0 0">et ${exps.length - top.length} autres, moins bonnes en ${old ? "AP" : "AP par vidéo"}.</p>` : ""}`
     : '<p class="empty" style="margin:0">Aucune expérience entraînée.</p>';
 
   const facts = [
