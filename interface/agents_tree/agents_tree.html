@@ -580,11 +580,11 @@ Splits :
 - Ne refais jamais un split pour améliorer un score : un découpage choisi pour être facile ne mesure plus rien.
 
 Expériences :
-- Tu règles les embeddings (CLIP, DINOv2 ou les deux ; image entière, quadrants, bandes ou une combinaison, sans répéter un embedding), le classifieur et ses hyperparamètres, le rééchantillonnage (balance) et la pondération (weights) d&#x27;un groupe difficile.
-- Deux classifieurs, logreg et mlp, à égalité : aucun n&#x27;est le défaut. Seul val les départage, sur le split en cours ; un résultat d&#x27;un ancien split ne vaut plus pour celui-ci. Change de classifieur comme d&#x27;un autre facteur, en gardant le reste de la config.
+- Tu règles les embeddings (CLIP, DINOv2 ou les deux ; image entière, quadrants, bandes ou une combinaison, sans répéter un embedding), le frein et la PCA de la régression logistique, le rééchantillonnage (balance) et la pondération (weights) d&#x27;un groupe difficile.
+- Seul val départage les configs, sur le split en cours ; un résultat d&#x27;un ancien split ne vaut plus pour celui-ci.
 - Pondérer tous les positifs ou tous les négatifs ne fait surtout que déplacer le seuil : vise un groupe précis.
 - Regarde list_experiments pour ne pas refaire une expérience. Une hypothèse d&#x27;une phrase par expérience (champ note, sans recopier la config), un seul facteur changé à la fois.
-- Après un nouveau split, réentraîne d&#x27;abord la meilleure config précédente avec chacun des deux classifieurs (frein réglé pour chacun) : ce sont tes deux références, et la meilleure sur val est celle à améliorer.
+- Après un nouveau split, réentraîne d&#x27;abord la meilleure config précédente : c&#x27;est ta référence, celle à améliorer.
 - Tu ne vois pas les images : analyze_errors te dit quels ajouts tu rates et ce qui déclenche les fausses alertes. Appelle-le sur ta référence, puis sur les expériences qui visent un type d&#x27;erreur : un changement ne vaut que si ces erreurs baissent sans que d&#x27;autres montent. Il est payant : pas à chaque expérience.
 - Arrête-toi quand le lot demandé est fait ou que les résultats ne bougent plus.
 
@@ -664,7 +664,7 @@ Rapport attendu : id du nouveau split, nombre de vidéos dev/test, liste des exp
     &quot;type&quot;: &quot;function&quot;,
     &quot;function&quot;: {
       &quot;name&quot;: &quot;train_model&quot;,
-      &quot;description&quot;: &quot;Entraîne un classifieur sur des embeddings figés et le mesure sur val du dernier split. Renvoie l&#x27;id d&#x27;expérience, l&#x27;AP par vidéo, le rappel à 90 % (FP, FN) et l&#x27;effet de balance et weights.&quot;,
+      &quot;description&quot;: &quot;Entraîne une régression logistique sur des embeddings figés et la mesure sur val du dernier split. Renvoie l&#x27;id d&#x27;expérience, l&#x27;AP par vidéo, le rappel à 90 % (FP, FN) et l&#x27;effet de balance et weights.&quot;,
       &quot;parameters&quot;: {
         &quot;type&quot;: &quot;object&quot;,
         &quot;properties&quot;: {
@@ -694,17 +694,9 @@ Rapport attendu : id du nouveau split, nombre de vidéos dev/test, liste des exp
             },
             &quot;description&quot;: &quot;&#x27;extracteur:vue&#x27;, autant que tu veux, chacun une fois, concaténés dans l&#x27;ordre donné. Vues : full (image entière), quads (ses 4 quadrants seuls, chacun avec un coin : logos), tb (ses tiers bas et haut seuls : sous-titres, bandeaux). quads et tb n&#x27;ont pas l&#x27;image entière : ajoute full pour l&#x27;avoir. Anciennes expériences : grid2 = full + quads, bands = full + tb.&quot;
           },
-          &quot;model&quot;: {
-            &quot;type&quot;: &quot;string&quot;,
-            &quot;enum&quot;: [
-              &quot;logreg&quot;,
-              &quot;mlp&quot;
-            ],
-            &quot;description&quot;: &quot;logreg (frontière droite) ou mlp (petit réseau, frontière courbe). Aucun n&#x27;est privilégié.&quot;
-          },
           &quot;params&quot;: {
             &quot;type&quot;: &quot;object&quot;,
-            &quot;description&quot;: &quot;Frein contre l&#x27;apprentissage par cœur des vidéos : logreg C (défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; mlp alpha (défaut 1, de 0.0001 à 10, plus grand = plus freiné). mlp seul : hidden, tailles des couches (défaut [256]). Les deux : pca (int), classes équilibrées d&#x27;office ; le mlp s&#x27;arrête sur des vidéos mises de côté.&quot;
+            &quot;description&quot;: &quot;Régression logistique, classes équilibrées d&#x27;office. C : frein contre l&#x27;apprentissage par cœur des vidéos (défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; pca (int) : nombre de composantes gardées.&quot;
           },
           &quot;balance&quot;: {
             &quot;type&quot;: &quot;object&quot;,
@@ -726,8 +718,7 @@ Rapport attendu : id du nouveau split, nombre de vidéos dev/test, liste des exp
           }
         },
         &quot;required&quot;: [
-          &quot;embeddings&quot;,
-          &quot;model&quot;
+          &quot;embeddings&quot;
         ]
       }
     }
@@ -1039,7 +1030,7 @@ Outils réellement appelés par model_researcher :
       &quot;portrait&quot;: 64
     }
   }
-}</pre></div></details></li><li class="node tool"><details><summary><span class="badge tool">outil</span><code class="tname">train_model</code></summary><div class="body"><div class="exlabel">Options</div><ul class="params"><li><code>embeddings</code><span class="req">requis</span> <span class="ptype">array de string · clip_b32:full | clip_b32:quads | clip_b32:tb | clip_b16:full | clip_b16:quads | clip_b16:tb | clip_l14:full | clip_l14:quads | clip_l14:tb | dinov2_s:full | dinov2_s:quads | dinov2_s:tb | dinov2_b:full | dinov2_b:quads | dinov2_b:tb</span><div class="pdesc">&#x27;extracteur:vue&#x27;, autant que tu veux, chacun une fois, concaténés dans l&#x27;ordre donné. Vues : full (image entière), quads (ses 4 quadrants seuls, chacun avec un coin : logos), tb (ses tiers bas et haut seuls : sous-titres, bandeaux). quads et tb n&#x27;ont pas l&#x27;image entière : ajoute full pour l&#x27;avoir. Anciennes expériences : grid2 = full + quads, bands = full + tb.</div></li><li><code>model</code><span class="req">requis</span> <span class="ptype">string · logreg | mlp</span><div class="pdesc">logreg (frontière droite) ou mlp (petit réseau, frontière courbe). Aucun n&#x27;est privilégié.</div></li><li><code>params</code> <span class="ptype">object</span><div class="pdesc">Frein contre l&#x27;apprentissage par cœur des vidéos : logreg C (défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; mlp alpha (défaut 1, de 0.0001 à 10, plus grand = plus freiné). mlp seul : hidden, tailles des couches (défaut [256]). Les deux : pca (int), classes équilibrées d&#x27;office ; le mlp s&#x27;arrête sur des vidéos mises de côté.</div></li><li><code>balance</code> <span class="ptype">object</span><div class="pdesc">{groupe: facteur de 0 à 10} sur les images d&#x27;entraînement : sous 1 on en garde cette part, au-dessus on les duplique. Groupes : positif, negatif, clip_vide, portrait, paysage (clip_vide : vidéos sans aucun ajout).</div></li><li><code>weights</code> <span class="ptype">object</span><div class="pdesc">{groupe: poids de 0 à 10} dans la perte, mêmes groupes que balance ; une image prend le plus grand poids de ses groupes.</div></li><li><code>note</code> <span class="ptype">string</span><div class="pdesc">Hypothèse testée, en une phrase.</div></li></ul><div class="exlabel">Appel</div><pre>{
+}</pre></div></details></li><li class="node tool"><details><summary><span class="badge tool">outil</span><code class="tname">train_model</code></summary><div class="body"><div class="exlabel">Options</div><ul class="params"><li><code>embeddings</code><span class="req">requis</span> <span class="ptype">array de string · clip_b32:full | clip_b32:quads | clip_b32:tb | clip_b16:full | clip_b16:quads | clip_b16:tb | clip_l14:full | clip_l14:quads | clip_l14:tb | dinov2_s:full | dinov2_s:quads | dinov2_s:tb | dinov2_b:full | dinov2_b:quads | dinov2_b:tb</span><div class="pdesc">&#x27;extracteur:vue&#x27;, autant que tu veux, chacun une fois, concaténés dans l&#x27;ordre donné. Vues : full (image entière), quads (ses 4 quadrants seuls, chacun avec un coin : logos), tb (ses tiers bas et haut seuls : sous-titres, bandeaux). quads et tb n&#x27;ont pas l&#x27;image entière : ajoute full pour l&#x27;avoir. Anciennes expériences : grid2 = full + quads, bands = full + tb.</div></li><li><code>params</code> <span class="ptype">object</span><div class="pdesc">Régression logistique, classes équilibrées d&#x27;office. C : frein contre l&#x27;apprentissage par cœur des vidéos (défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; pca (int) : nombre de composantes gardées.</div></li><li><code>balance</code> <span class="ptype">object</span><div class="pdesc">{groupe: facteur de 0 à 10} sur les images d&#x27;entraînement : sous 1 on en garde cette part, au-dessus on les duplique. Groupes : positif, negatif, clip_vide, portrait, paysage (clip_vide : vidéos sans aucun ajout).</div></li><li><code>weights</code> <span class="ptype">object</span><div class="pdesc">{groupe: poids de 0 à 10} dans la perte, mêmes groupes que balance ; une image prend le plus grand poids de ses groupes.</div></li><li><code>note</code> <span class="ptype">string</span><div class="pdesc">Hypothèse testée, en une phrase.</div></li></ul><div class="exlabel">Appel</div><pre>{
   &quot;balance&quot;: {
     &quot;positif&quot;: 1.25
   },

@@ -142,6 +142,10 @@ Organisation :
   ce qui ne vaut que pour les splits créés ensuite. Seul l'Evaluator mesure sur test.
   Ses exemples d'erreurs (`show_examples`) sont les plus franches, une vidéo à tour de rôle. Vues d'embeddings : `full`, `grid2` (image + 4 quadrants) et `bands` (image + tiers bas
   + tiers haut, pour les bandeaux et sous-titres).
+  Le Model Researcher n'entraîne que des régressions logistiques : le mlp (petit réseau, toujours
+  disponible dans le Lab) finissait 1 à 2 points d'AP par chaîne sous la logreg sur chacun des
+  splits 012 à 019 (50 expériences, aucune candidate au test final) ; il a été retiré des choix des
+  agents le 02/12/2026.
   Aucun agent ne met de modèle en production : en fin de run, le code (`Lab().select_production()`)
   écrit dans `production.json`, sur le split le plus récent qui en compte une (splits parcourus du
   plus récent au plus ancien), l'expérience de meilleure AP par chaîne sur val (moyenne des AP de

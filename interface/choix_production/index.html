@@ -368,15 +368,6 @@
       .params dt {
         white-space: nowrap;
       }
-      .params dt.common::after {
-        content: "commun";
-        margin-left: 6px;
-        font-size: 10px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--faint);
-      }
       .params dd {
         margin: 0;
         color: var(--muted);
@@ -1127,18 +1118,16 @@
                 prédite par un modèle qui n'a jamais vu sa vidéo).
               </p>
               <p>
-                L'agent choisit d'abord le <b>classifieur</b> :
-                <code>logreg</code> ou <code>mlp</code>. Il choisit ensuite
-                comment chaque image est <b>encodée</b> : par quel moteur (CLIP
+                Le classifieur est toujours une <b>régression logistique</b>
+                (<code>logreg</code>). L'agent choisit comment chaque image est
+                <b>encodée</b> : par quel moteur (CLIP
                 ou DINOv2) et sur quelle vue (image entière, ses 4 quadrants
                 seuls, ou ses tiers bas et haut seuls). Il peut aussi concaténer
                 plusieurs moteurs et méthodes (voir exemple). Le résultat est un
                 <b>embedding</b>, une liste de nombres qui décrit l'image ; si
                 plusieurs embeddings sont choisis, ils se mettent bout à bout.
                 Chaque nombre est ensuite remis à la même échelle, puis la liste
-                est éventuellement compressée (<code>pca</code>). Les deux choix
-                sont indépendants : tout embedding peut aller à l'un ou l'autre
-                classifieur, préparé de la même façon.
+                est éventuellement compressée (<code>pca</code>).
               </p>
               <div class="subbox emb">
                 <h4>
@@ -1317,8 +1306,8 @@
                   information compte, pas son échelle.
                   <ul>
                     <li>
-                      <b>Le frein reste juste.</b> <code>C</code> et
-                      <code>alpha</code> freinent tous les poids pareil. Un
+                      <b>Le frein reste juste.</b> <code>C</code> freine tous
+                      les poids pareil. Un
                       emplacement qui varie peu (±0,05) aurait besoin d'un gros
                       poids pour compter, et le frein l'écraserait ; un
                       emplacement qui varie beaucoup (±5) passerait avec un
@@ -1330,10 +1319,9 @@
                       dominerait juste parce que ses nombres sont plus grands.
                     </li>
                     <li>
-                      <b><code>pca</code> et <code>mlp</code> en ont besoin.</b>
-                      La <code>pca</code> garderait surtout les emplacements à
-                      grande échelle, et le mlp apprendrait lentement et de
-                      façon instable.
+                      <b>La <code>pca</code> en a besoin.</b> Sans mise à
+                      l'échelle, elle garderait surtout les emplacements à
+                      grande échelle.
                     </li>
                     <li>
                       <b>Par emplacement, pas par image</b> : la valeur brute
@@ -1353,15 +1341,15 @@
                       frein sur les poids · <b>0,1</b> par défaut, de 0,001 à 10
                       ; plus petit = plus freiné
                     </dd>
-                    <dt class="common"><code>pca</code></dt>
+                    <dt><code>pca</code></dt>
                     <dd>
                       compression de l'embedding (ex. 256) · aucune par défaut
                     </dd>
-                    <dt class="common"><code>balance</code></dt>
+                    <dt><code>balance</code></dt>
                     <dd>
                       garder une part ou dupliquer un groupe d'images (0 à 10)
                     </dd>
-                    <dt class="common"><code>weights</code></dt>
+                    <dt><code>weights</code></dt>
                     <dd>poids d'un groupe dans la perte (0 à 10)</dd>
                   </dl>
                   <ul>
@@ -1404,65 +1392,84 @@
                   </ul>
                   <div class="example-note">
                     <span class="ex-tag">Exemple</span>
-                    le modèle mis en production au run 012, <code>exp_215</code>, est une
-                    logreg à <code>C</code> = 0,02 sur CLIP, image entière
-                    (<code>clip_b32:full</code>). 72 des 78 expériences de
-                    <code>split_005</code> sont des logreg.
+                    le modèle en production depuis le run 031,
+                    <code>exp_732</code>, est une logreg à <code>C</code> =
+                    0,007 sur 12 embeddings CLIP et DINOv2 mis bout à bout
+                    (23 040 nombres par image).
                   </div>
                 </div>
-                <div class="subbox">
-                  <h4><code>mlp</code> · petit réseau de neurones</h4>
-                  <dl class="params">
-                    <dt><code>alpha</code></dt>
-                    <dd>
-                      frein sur les poids · <b>1</b> par défaut, de 0,0001 à 10
-                      ; plus grand = plus freiné
-                    </dd>
-                    <dt><code>hidden</code></dt>
-                    <dd>
-                      tailles des couches cachées · <b>[256]</b> par défaut, ex.
-                      [256, 128]
-                    </dd>
-                    <dt class="common"><code>pca</code></dt>
-                    <dd>
-                      compression de l'embedding (ex. 256) · aucune par défaut
-                    </dd>
-                    <dt class="common"><code>balance</code></dt>
-                    <dd>
-                      garder une part ou dupliquer un groupe d'images (0 à 10)
-                    </dd>
-                    <dt class="common"><code>weights</code></dt>
-                    <dd>poids d'un groupe dans la perte (0 à 10)</dd>
-                  </dl>
+                <div class="subbox alt">
+                  <h4><code>mlp</code> · retiré des agents le 02/12/2026</h4>
                   <ul>
                     <li>
-                      Fait d'abord passer l'embedding par une
-                      <b>couche cachée</b> (256 neurones par défaut) qui combine
-                      ses nombres entre eux, puis trace la frontière dans ce
-                      nouvel espace : elle peut donc être <b>courbe</b>.
+                      Un petit réseau de neurones (une couche cachée de 256),
+                      à frontière <b>courbe</b>, proposé à égalité avec la
+                      logreg jusqu'au 02/12.
                     </li>
                     <li>
-                      Plus souple : il peut saisir des combinaisons (un texte
-                      <i>et</i> en bas de l'image), mais aussi apprendre par
-                      cœur l'habillage des vidéos vues.
+                      Sur chaque split récent, sa meilleure expérience finit
+                      <b>1 à 2 points d'AP par vidéo</b> sous la meilleure
+                      logreg : jamais dans les 0,005 de la règle de choix, donc
+                      jamais candidat au test final (50 expériences sur 814).
                     </li>
                     <li>
-                      L'entraînement s'arrête seul quand il ne progresse plus
-                      sur 15 % des <b>vidéos</b> mises de côté, jamais vues :
-                      la même question que val.
-                    </li>
-                    <li>
-                      Les deux classes sont équilibrées d'office, comme pour la
-                      logreg.
+                      Sur des embeddings figés, la frontière droite suffit ; la
+                      couche cachée sert surtout à retenir l'habillage des
+                      vidéos vues. Il apprend aussi sur 85 % des données, le
+                      reste servant à l'arrêter.
                     </li>
                   </ul>
-                  <div class="example-note">
-                    <span class="ex-tag">Exemple</span>
-                    6 expériences <code>mlp</code> sur les 78 de
-                    <code>split_005</code> (run 012, à égalité avec la logreg) :
-                    toutes perdent, la meilleure à 0,8977 d'AP par vidéo contre
-                    0,9266 pour la meilleure logreg.
-                  </div>
+                  <table class="mini">
+                    <thead>
+                      <tr>
+                        <th>split</th>
+                        <th>meilleure logreg</th>
+                        <th>meilleur mlp</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>012</td>
+                        <td><div class="hbar a"><i style="width: 82.0%"></i><span>0,9728</span></div></td>
+                        <td><div class="hbar c"><i style="width: 64.5%"></i><span>0,9658</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>013</td>
+                        <td><div class="hbar a"><i style="width: 77.3%"></i><span>0,9709</span></div></td>
+                        <td><div class="hbar c"><i style="width: 31.3%"></i><span>0,9525</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>014</td>
+                        <td><div class="hbar a"><i style="width: 48.3%"></i><span>0,9593</span></div></td>
+                        <td><div class="hbar c"><i style="width: 26.8%"></i><span>0,9507</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>015</td>
+                        <td><div class="hbar a"><i style="width: 66.3%"></i><span>0,9665</span></div></td>
+                        <td><div class="hbar c"><i style="width: 25.8%"></i><span>0,9503</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>016</td>
+                        <td><div class="hbar a"><i style="width: 72.0%"></i><span>0,9688</span></div></td>
+                        <td><div class="hbar c"><i style="width: 41.0%"></i><span>0,9564</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>018</td>
+                        <td><div class="hbar a"><i style="width: 77.3%"></i><span>0,9709</span></div></td>
+                        <td><div class="hbar c"><i style="width: 38.0%"></i><span>0,9552</span></div></td>
+                      </tr>
+                      <tr>
+                        <td>019</td>
+                        <td><div class="hbar a"><i style="width: 85.8%"></i><span>0,9743</span></div></td>
+                        <td><div class="hbar c"><i style="width: 54.5%"></i><span>0,9618</span></div></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p class="emb-note">
+                    AP par vidéo sur val ; barres de 0,94 à 0,98. Le Lab sait
+                    toujours en entraîner (CLI), et ses anciennes expériences
+                    restent lisibles.
+                  </p>
                 </div>
               </div>
               <div class="subbox">

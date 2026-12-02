@@ -1,7 +1,7 @@
 """Model Researcher : choisit les représentations et les modèles, entraîne, mène les expériences."""
 
 from model_training_pipeline.features import AGENT_VIEWS, EXTRACTORS
-from model_training_pipeline.lab import BALANCE_GROUPS, MODELS, STRATIFY_KEYS, Lab
+from model_training_pipeline.lab import BALANCE_GROUPS, STRATIFY_KEYS, Lab
 
 from .common import CONTEXT, MEASURE, analyze_errors_tool, dataset_info_tool, list_experiments_tool
 from .runner import Agent, Tool
@@ -22,17 +22,15 @@ mesure plus rien.
 
 Expériences :
 - Tu règles les embeddings (CLIP, DINOv2 ou les deux ; image entière, quadrants, bandes ou une \
-combinaison, sans répéter un embedding), le classifieur et ses hyperparamètres, le rééchantillonnage (balance) et la pondération (weights) \
-d'un groupe difficile.
-- Deux classifieurs, logreg et mlp, à égalité : aucun n'est le défaut. Seul val les départage, \
-sur le split en cours ; un résultat d'un ancien split ne vaut plus pour celui-ci. Change de \
-classifieur comme d'un autre facteur, en gardant le reste de la config.
+combinaison, sans répéter un embedding), le frein et la PCA de la régression logistique, le \
+rééchantillonnage (balance) et la pondération (weights) d'un groupe difficile.
+- Seul val départage les configs, sur le split en cours ; un résultat d'un ancien split ne vaut \
+plus pour celui-ci.
 - Pondérer tous les positifs ou tous les négatifs ne fait surtout que déplacer le seuil : vise un \
 groupe précis.
 - Regarde list_experiments pour ne pas refaire une expérience. Une hypothèse d'une phrase par \
 expérience (champ note, sans recopier la config), un seul facteur changé à la fois.
-- Après un nouveau split, réentraîne d'abord la meilleure config précédente avec chacun des deux \
-classifieurs (frein réglé pour chacun) : ce sont tes deux références, et la meilleure sur val est \
+- Après un nouveau split, réentraîne d'abord la meilleure config précédente : c'est ta référence, \
 celle à améliorer.
 - Tu ne vois pas les images : analyze_errors te dit quels ajouts tu rates et ce qui déclenche les \
 fausses alertes. Appelle-le sur ta référence, puis sur les expériences qui visent un type \
@@ -43,6 +41,15 @@ payant : pas à chaque expérience.
 Rapport final, court, en français : le split (et pourquoi si tu l'as créé) ; par expérience, id, \
 hypothèse, AP par vidéo, rappel à 90 % et effet sur l'erreur visée ; ton meilleur candidat \
 (règle de la partie Mesure) et pourquoi ; ce que tu essaierais ensuite."""
+
+
+def _train_logreg(lab: Lab, **kw) -> dict:
+    """train_model des agents : toujours la régression logistique. Le mlp (Lab, CLI) finissait 1 à 2
+    points d'AP par chaîne sous la logreg sur chacun des splits 012 à 019 (50 expériences, aucune
+    candidate au test) : retiré des choix des agents le 02/12/2026. Un model envoyé quand même (copié
+    d'une ligne de list_experiments) est ignoré."""
+    kw.pop("model", None)
+    return lab.train_model(model="logreg", **kw)
 
 
 def make(lab: Lab, session=None) -> Agent:
@@ -79,7 +86,7 @@ def make(lab: Lab, session=None) -> Agent:
             ),
             Tool(
                 name="train_model",
-                description="Entraîne un classifieur sur des embeddings figés et le mesure sur val du dernier "
+                description="Entraîne une régression logistique sur des embeddings figés et la mesure sur val du dernier "
                             "split. Renvoie l'id d'expérience, l'AP par vidéo, le rappel à 90 % (FP, FN) et "
                             "l'effet de balance et weights.",
                 input_schema={
@@ -95,16 +102,11 @@ def make(lab: Lab, session=None) -> Agent:
                                                     "sous-titres, bandeaux). quads et tb n'ont pas l'image "
                                                     "entière : ajoute full pour l'avoir. Anciennes "
                                                     "expériences : grid2 = full + quads, bands = full + tb."},
-                        "model": {"type": "string", "enum": list(MODELS),
-                                  "description": "logreg (frontière droite) ou mlp (petit réseau, frontière "
-                                                 "courbe). Aucun n'est privilégié."},
                         "params": {"type": "object",
-                                   "description": "Frein contre l'apprentissage par cœur des vidéos : logreg C "
-                                                  "(défaut 0.1, de 0.001 à 10, plus petit = plus freiné) ; mlp "
-                                                  "alpha (défaut 1, de 0.0001 à 10, plus grand = plus freiné). "
-                                                  "mlp seul : hidden, tailles des couches (défaut [256]). Les "
-                                                  "deux : pca (int), classes équilibrées d'office ; le mlp "
-                                                  "s'arrête sur des vidéos mises de côté."},
+                                   "description": "Régression logistique, classes équilibrées d'office. C : "
+                                                  "frein contre l'apprentissage par cœur des vidéos (défaut "
+                                                  "0.1, de 0.001 à 10, plus petit = plus freiné) ; pca (int) : "
+                                                  "nombre de composantes gardées."},
                         "balance": {"type": "object", "additionalProperties": {"type": "number"},
                                     "description": "{groupe: facteur de 0 à 10} sur les images d'entraînement : "
                                                    "sous 1 on en garde cette part, au-dessus on les duplique. "
@@ -115,9 +117,9 @@ def make(lab: Lab, session=None) -> Agent:
                                                    "balance ; une image prend le plus grand poids de ses groupes."},
                         "note": {"type": "string", "description": "Hypothèse testée, en une phrase."},
                     },
-                    "required": ["embeddings", "model"],
+                    "required": ["embeddings"],
                 },
-                fn=lab.train_model,
+                fn=lambda **kw: _train_logreg(lab, **kw),
             ),
             analyze_errors_tool(lab, session),
         ],
