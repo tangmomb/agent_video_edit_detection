@@ -267,7 +267,7 @@ function stepFacts(e) {
   }
   for (const sp of e.splits || []) {
     f.push(`<span>nouveau split <b>${esc(sp.id)}</b></span>`);
-    // dev aux couleurs du Model Researcher, qui y travaille ; test à celles de l'Evaluator, seul à y accéder
+    // dev aux couleurs du Model Researcher, qui y travaille ; test à celles de l'Evaluator, qui seul y accédait (le test final est un outil de l'orchestrateur depuis le 02/12/2026)
     if (sp.dev != null) f.push(`<span>vidéos <span class="dev">dev</span>/<span class="test">test</span> ` +
       `<b class="dev">${sp.dev}</b>/<b class="test">${sp.test ?? "?"}</b></span>`);
   }

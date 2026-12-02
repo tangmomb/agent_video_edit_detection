@@ -8,13 +8,13 @@ from .orchestrator import run
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m agents")
     p.add_argument("--goal", default="Lance une session d'amélioration du classifieur d'ajouts de montage.")
-    p.add_argument("--budget-usd", type=float, default=1.00, help="budget API partagé par les 4 agents (en $)")
+    p.add_argument("--budget-usd", type=float, default=1.00, help="budget API partagé par les 3 agents (en $)")
     p.add_argument("--data-budget", type=int, default=250, help="vidéos YouTube collectables pendant la session")
     p.add_argument("--annotation-usd", type=float, default=2.00,
                    help="budget d'annotation des images par les 3 LLM (en $, en plus de --budget-usd)")
     p.add_argument("--final-tests", type=int, default=2, help="appels à final_test autorisés")
     p.add_argument("--agent-model",
-                   help="même modèle pour les 4 agents, au format LiteLLM « fournisseur/identifiant » "
+                   help="même modèle pour les 3 agents, au format LiteLLM « fournisseur/identifiant » "
                         "(ex. openai/gpt-5.6-luna, anthropic/claude-haiku-5-5) ; défaut : mistral/mistral-large-4-0")
     p.add_argument("--direct-annotation", action="store_true",
                    help="annotation en appels directs (prix plein, sans attente) au lieu des batchs (-50 %%)")

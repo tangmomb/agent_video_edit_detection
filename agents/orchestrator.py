@@ -1,26 +1,28 @@
-"""Orchestrateur : décide de la prochaine expérience et délègue aux trois autres agents.
+"""Orchestrateur : décide de la prochaine expérience, délègue aux deux autres agents, lance le test final.
 
     python -m agents --budget-usd 1.00
 
-Boucle : orchestrateur → (Dataset Builder | Model Researcher) → Evaluator → orchestrateur.
+Boucle : orchestrateur → (Dataset Builder | Model Researcher) → orchestrateur, puis run_final_test.
+L'Evaluator, qui ne faisait souvent que lancer un test déjà choisi par le code, a été retiré le
+02/12/2026 : le test final est un outil de l'orchestrateur, sans choix de l'expérience.
 Chaque délégation lance le sous-agent sur une consigne autonome ; son rapport revient comme
 résultat d'outil. Journaux dans runs/<NNN>_<horodatage>/.
 """
 
 from model_training_pipeline.lab import AP_TIE, Lab
 
-from . import dataset_builder, evaluator, model_researcher
+from . import dataset_builder, model_researcher
 from .common import CONTEXT, MEASURE, list_experiments_tool
 from .runner import Agent, Session, Tool
 
 SYSTEM = CONTEXT + MEASURE + """
 
 Ton rôle : Orchestrateur. Tu ne fais rien toi-même : tu lis l'état (global_status, \
-list_experiments), tu délègues à trois agents avec les outils ask_* et tu décides de la suite.
+list_experiments), tu délègues à deux agents avec les outils ask_* et tu décides de la suite.
 - Dataset Builder : collecte de vidéos.
-- Model Researcher : splits et entraînements, mesurés sur val.
-- Evaluator : analyse des erreurs, seul accès au test.
-Cycle type : données si besoin → nouveau split → expériences → évaluation → décision.
+- Model Researcher : splits, entraînements et analyse des erreurs, mesurés sur val.
+Toi seul lances le test final (run_final_test), sur l'expérience que le code désigne.
+Cycle type : données si besoin → nouveau split → expériences → test final → décision.
 
 Ton but : un modèle en production entraîné sur le plus de données possible, et le meilleur sur ces \
 données. Commence par global_status et décide :
@@ -48,8 +50,9 @@ et réentraîner la meilleure config dessus.
 Budget : une réserve (reserve_rapport_usd) est gardée pour ton rapport ; une fois le reste \
 dépensé, les délégations sont refusées. Planifie le test final avant.
 
-Pour conclure (gains qui plafonnent ou budget) : fais tester par l'Evaluator candidat_a_tester \
-(list_experiments). S'il échoue et qu'il reste un test, le suivant, sauf si list_experiments \
+Pour conclure (gains qui plafonnent ou budget) : lance run_final_test, qui teste candidat_a_tester \
+(list_experiments), et rapporte son statut et son motif tels quels. S'il échoue et qu'il reste un \
+test, relance-le sur le candidat suivant, sauf si list_experiments \
 affiche test_bloque : il reste des vidéos annotables, alors fais-les collecter, puis un nouveau \
 split et des expériences, avant de retester (ce n'est pas une étape impossible : ne conclus pas). Aucun agent ne met de modèle \
 en production : le code \
@@ -68,10 +71,40 @@ TASK = {"type": "object",
         "required": ["task"]}
 
 
+def final_test_tool(lab: Lab) -> Tool:
+    """Test final verrouillé sur candidat_a_tester et la précision par défaut : le code choisit ce
+    qui passe au test et rend le verdict, l'orchestrateur ne choisit que le moment. Sans verrou,
+    split_001 et split_002 avaient eu chacun deux modèles réussis, testés au choix de l'agent.
+    Outil de l'Evaluator jusqu'au 02/12/2026 : agent retiré, car sur les runs 029 et 032 il n'avait
+    fait que lire list_experiments et lancer ce test."""
+    def fn() -> dict:
+        split_id = lab.latest_split()
+        if split_id is None:
+            return {"error": "aucun split : pas de test final"}
+        blocked = lab.retest_blocked(split_id)
+        if blocked:
+            return {"error": blocked}
+        candidate = lab.candidate_to_test(split_id)
+        if candidate is None:
+            return {"error": "aucun candidat à tester sur le dernier split (un test y a déjà réussi, ou "
+                             "aucune expérience non testée) : pas de test final"}
+        return lab.final_test(candidate)
+
+    return Tool(
+        name="run_final_test",
+        description="Mesure candidat_a_tester (list_experiments, choisi par le code) sur le test de son "
+                    "split, au seuil choisi sur val : statut (réussi si la précision visée tient, ou si le "
+                    "candidat fait mieux que la production sur les vidéos de test qu'elle n'a jamais vues), "
+                    "motif, rappel, précision, TP/FP/FN, comparaison à la production. Nombre limité par "
+                    "session.",
+        input_schema={"type": "object", "properties": {}},
+        fn=fn,
+    )
+
+
 def make(lab: Lab, session: Session) -> Agent:
     agents = {"dataset_builder": dataset_builder.make(lab),
-              "model_researcher": model_researcher.make(lab, session),
-              "evaluator": evaluator.make(lab, session)}
+              "model_researcher": model_researcher.make(lab, session)}
 
     def delegate(name: str):
         def ask(task: str):
@@ -118,10 +151,7 @@ def make(lab: Lab, session: Session) -> Agent:
             Tool(name="ask_model_researcher",
                  description="Délègue un lot d'expériences au Model Researcher ; renvoie son rapport.",
                  input_schema=TASK, fn=delegate("model_researcher")),
-            Tool(name="ask_evaluator",
-                 description="Délègue une évaluation, une analyse d'erreurs ou un test final à "
-                             "l'Evaluator ; renvoie son rapport.",
-                 input_schema=TASK, fn=delegate("evaluator")),
+            final_test_tool(lab),
         ],
     )
 

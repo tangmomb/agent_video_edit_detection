@@ -12,7 +12,7 @@ from agents import orchestrator
 from agents.runner import PRICES, Agent, Session
 
 MODEL = "mistral/mistral-large-4-0"  # pas de raisonnement à négocier : aucun import de LiteLLM
-TOKENS = 100_000  # 0.07 $ : l'Evaluator (15 tours au plus) atteint sa limite avant ses tours
+TOKENS = 100_000  # 0.07 $ : le Model Researcher (20 tours au plus) atteint sa limite avant ses tours
 COST = TOKENS * PRICES[MODEL]["input"] / 1e6
 
 
@@ -36,7 +36,7 @@ def _response(text=None, tool=None, args=None):
 
 
 class FakeLLM:
-    """Orchestrateur : délègue `delegations` fois à l'Evaluator, puis rend son rapport.
+    """Orchestrateur : délègue `delegations` fois au Model Researcher, puis rend son rapport.
     Sous-agent : appelle un outil à chaque tour, sans jamais conclure de lui-même."""
 
     def __init__(self, delegations=2):
@@ -44,14 +44,14 @@ class FakeLLM:
         self.calls = []
 
     def __call__(self, messages, tools=(), tool_choice="auto", **kwargs):
-        orch = any(t["function"]["name"] == "ask_evaluator" for t in tools)
+        orch = any(t["function"]["name"] == "ask_model_researcher" for t in tools)
         self.calls.append("orchestrator" if orch else "sub")
         if tool_choice == "none":
             return _response(text="rapport forcé")
         if orch:
             asked = sum(1 for m in messages if m.get("role") == "tool")
             if asked < self.delegations:
-                return _response(tool="ask_evaluator", args={"task": "évalue"})
+                return _response(tool="ask_model_researcher", args={"task": "expérimente"})
             return _response(text="rapport final de l'orchestrateur")
         return _response(tool="list_experiments")
 
@@ -83,8 +83,8 @@ def test_reserve_reached_boundary(tmp_path):
 def test_delegation_refused_once_reserve_reached(tmp_path, lab):
     s = _session(tmp_path, 1.0)
     s.spent = 0.9
-    ask = next(t for t in orchestrator.make(lab, s).tools if t.name == "ask_evaluator")
-    out = json.loads(ask.call({"task": "évalue"}))
+    ask = next(t for t in orchestrator.make(lab, s).tools if t.name == "ask_model_researcher")
+    out = json.loads(ask.call({"task": "expérimente"}))
     assert "budget de délégation épuisé" in out["error"]
     assert s.calls == 0, "aucun agent lancé"
 
@@ -97,10 +97,10 @@ def test_sub_agent_stops_before_reserve_and_report_still_written(tmp_path, lab):
 
     # Rapport rendu de lui-même ou au dernier tour sans outils, selon ce qui reste de la réserve
     assert report in ("rapport final de l'orchestrateur", "rapport forcé")
-    # L'Evaluator a consommé sa part puis s'est arrêté sur le budget, avec un dernier rapport
+    # Le Model Researcher a consommé sa part puis s'est arrêté sur le budget, avec un dernier rapport
     ends = {st["agent"]: st for st in s.trace["steps"] if st["type"] == "end"}
-    assert ends["evaluator"]["arret"] == "budget"
-    sub_spent = ends["evaluator"]["cost_usd"]
+    assert ends["model_researcher"]["arret"] == "budget"
+    sub_spent = ends["model_researcher"]["cost_usd"]
     assert budget - s.reserve_usd <= sub_spent <= budget - s.reserve_usd + COST + 1e-9
     # La 2e délégation a été refusée sans lancer d'agent : un seul appel de sous-agent
     assert s.calls == 2

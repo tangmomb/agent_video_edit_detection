@@ -183,10 +183,10 @@ def _root_prompts(agent, examples: dict) -> str:
 
 
 def _agents() -> list:
-    """L'orchestrateur puis ses trois sous-agents, construits comme pour un run."""
+    """L'orchestrateur puis ses deux sous-agents, construits comme pour un run."""
     lab, session = Lab(), _Session()
     return [orchestrator.make(lab, session), orchestrator.dataset_builder.make(lab),
-            orchestrator.model_researcher.make(lab, session), orchestrator.evaluator.make(lab, session)]
+            orchestrator.model_researcher.make(lab, session)]
 
 
 def render(examples: dict, note: str) -> str:
@@ -275,7 +275,24 @@ READ_ONLY = {"global_status", "list_experiments", "dataset_info", "data_requeste
              "analyze_errors", "show_examples"}
 # Outils à effet dont la réponse se relit dans ce qu'ils ont écrit : recalculée sans les rejouer.
 REREAD = {"train_model": lambda lab, ex: lab.train_summary(ex["response"]["experiment_id"]),
-          "final_test": lambda lab, ex: lab.final_test_summary(**ex["call"])}
+          "run_final_test": lambda lab, ex: lab.final_test_summary(ex["response"]["experiment_id"])}
+
+# Outils de l'Evaluator (retiré le 02/12/2026) repris par un autre agent : leurs appels des runs
+# d'avant servent d'exemple au nouveau propriétaire (run_final_test, sans argument).
+LEGACY = {"evaluator.final_test": "orchestrator.run_final_test",
+          "evaluator.show_examples": "model_researcher.show_examples"}
+
+
+def adopt_legacy(examples: dict) -> dict:
+    for old, new in LEGACY.items():
+        ex = examples.pop(old, None)
+        if ex and not ex.get("missing") and (new not in examples or examples[new].get("missing")):
+            note = ex.get("note", "").rstrip(".")
+            examples[new] = {**ex, "call": None if new.endswith("run_final_test") else ex.get("call"),
+                             "note": note + " ; appel de l'Evaluator, retiré depuis."}
+    for key in [k for k in examples if k.startswith("evaluator.") or k == "orchestrator.ask_evaluator"]:
+        del examples[key]
+    return examples
 
 
 def refresh(examples: dict, summary_usd: float = 0.0) -> list[str]:
@@ -349,6 +366,8 @@ def main() -> None:
         examples = {} if a.from_run else examples_from_page(a.out)
     if a.from_run:
         examples.update(examples_from_run(a.from_run))
+    adopt_legacy(examples)
+    if a.from_run:
         # outils sans appel dans ce run : dit-le plutôt que de montrer un exemple d'ailleurs
         run = a.from_run.name.split("_")[0]
         for agent in _agents():

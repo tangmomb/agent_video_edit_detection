@@ -213,7 +213,7 @@ def summarize(run_dir: Path) -> dict:
                 c[k] = c.get(k, 0) + (res.get(src) or 0)
             c.setdefault("requetes", []).append({"query": inp.get("query"), "orientation": inp.get("orientation"),
                                                  "videos": res.get("videos_collectees") or 0})
-        elif s["tool"] == "final_test" and isinstance(res, dict) and "test" in res:
+        elif s["tool"] in ("final_test", "run_final_test") and isinstance(res, dict) and "test" in res:
             t, target = res["test"], res.get("precision_visee")
             # Les anciens runs n'avaient pas de verdict : même règle que lab._test_status.
             statut = res.get("statut") or (None if target is None or t.get("precision") is None else

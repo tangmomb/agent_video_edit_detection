@@ -1,4 +1,4 @@
-"""Boucle tool use commune aux quatre agents.
+"""Boucle tool use commune aux trois agents.
 
 Un `Agent` = un prompt système + une liste d'outils + un modèle. Une `Session` exécute des agents
 via LiteLLM (chat completions + function calling au format OpenAI, traduit vers Mistral, OpenAI,

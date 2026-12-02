@@ -1,4 +1,4 @@
-"""Banc d'agents : compare des modèles LLM (le même pour les quatre agents) sur un scénario figé, sans
+"""Banc d'agents : compare des modèles LLM (le même pour les trois agents) sur un scénario figé, sans
 jamais toucher aux vraies données.
 
     python -m agents.bench snapshot --name b1 [--hidden 0.25]   # instantané figé du dataset (gratuit)

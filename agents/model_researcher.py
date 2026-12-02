@@ -3,7 +3,8 @@
 from model_training_pipeline.features import AGENT_VIEWS, EXTRACTORS
 from model_training_pipeline.lab import BALANCE_GROUPS, STRATIFY_KEYS, Lab
 
-from .common import CONTEXT, MEASURE, analyze_errors_tool, dataset_info_tool, list_experiments_tool
+from .common import (CONTEXT, MEASURE, PRECISION, analyze_errors_tool, dataset_info_tool,
+                     list_experiments_tool)
 from .runner import Agent, Tool
 
 SYSTEM = CONTEXT + MEASURE + """
@@ -36,11 +37,16 @@ celle à améliorer.
 fausses alertes. Appelle-le sur ta référence, puis sur les expériences qui visent un type \
 d'erreur : un changement ne vaut que si ces erreurs baissent sans que d'autres montent. Il est \
 payant : pas à chaque expérience.
+- show_examples te montre quelques images d'erreurs. Les erreurs les plus franches sont souvent des \
+étiquettes fausses : regarde aussi un échantillon au hasard (order hasard), n'appelle un motif \
+fréquent que s'il revient sur plusieurs vidéos, et signale les images mal étiquetées au lieu de les \
+compter comme erreurs du modèle.
 - Arrête-toi quand le lot demandé est fait ou que les résultats ne bougent plus.
 
 Rapport final, court, en français : le split (et pourquoi si tu l'as créé) ; par expérience, id, \
-hypothèse, AP par vidéo, rappel à 90 % et effet sur l'erreur visée ; ton meilleur candidat \
-(règle de la partie Mesure) et pourquoi ; ce que tu essaierais ensuite."""
+hypothèse, AP par vidéo, rappel à 90 % et effet sur l'erreur visée ; erreurs dominantes et images \
+mal étiquetées repérées ; ton meilleur candidat (règle de la partie Mesure) et pourquoi ; ce que tu \
+essaierais ensuite."""
 
 
 def _train_logreg(lab: Lab, **kw) -> dict:
@@ -122,5 +128,29 @@ def make(lab: Lab, session=None) -> Agent:
                 fn=lambda **kw: _train_logreg(lab, **kw),
             ),
             analyze_errors_tool(lab, session),
+            Tool(  # de l'Evaluator, retiré le 02/12/2026 : sans lui, aucun agent ne verrait d'images
+                name="show_examples",
+                description="Montre des images erreurs de val, légendées (vidéo, chaîne, requête), et leur "
+                            "nombre total.",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "experiment_id": {"type": "string"},
+                        "kind": {"type": "string", "enum": ["missed", "false_positive"],
+                                 "description": "missed : ajouts ratés ; false_positive : fausses alertes."},
+                        "n": {"type": "integer", "minimum": 1, "maximum": 6},
+                        "precision": PRECISION,
+                        "order": {"type": "string", "enum": ["franches", "hasard"],
+                                  "description": "franches (défaut) : celles où le modèle est le plus sûr "
+                                                 "de lui ; hasard : un échantillon représentatif."},
+                        "start": {"type": "integer", "minimum": 0, "description": "Rang du premier (défaut 0)."},
+                        "query": {"type": "string", "description": "Filtre : requête YouTube exacte."},
+                        "channel": {"type": "string", "description": "Filtre : nom exact de la chaîne."},
+                        "video": {"type": "string", "description": "Filtre : id de la vidéo (yt_…)."},
+                    },
+                    "required": ["experiment_id"],
+                },
+                fn=lab.show_examples,
+            ),
         ],
     )

@@ -1683,7 +1683,7 @@
             <div class="card">
               <div class="card-head">
                 <h3>Tester sur des vidéos jamais vues</h3>
-                <span class="who">Evaluator · <code>final_test</code></span>
+                <span class="who">Orchestrateur · <code>run_final_test</code></span>
               </div>
               <p>
                 <b>Le candidat est désigné par le code, pas par un agent.</b>
@@ -1983,14 +1983,16 @@
                 </p>
               </div>
               <p>
-                L'orchestrateur et l'Evaluator lisent ce candidat dans
-                <code>list_experiments</code> ; l'Evaluator le teste avec
-                <code>final_test</code>, un à la fois, 2 par run au plus :
+                L'orchestrateur lit ce candidat dans
+                <code>list_experiments</code> et le fait tester avec
+                <code>run_final_test</code>, un à la fois, 2 par run au plus :
                 <b>ce même seuil</b> sur le <b>test</b> du split, des vidéos
-                jamais vues. L'outil est verrouillé : il refuse toute autre
-                expérience que <code>candidat_a_tester</code>, et toute autre
-                précision que 90 %. L'agent lance le test, il ne choisit pas quoi
-                tester ; un même split n'a donc qu'un modèle réussi.
+                jamais vues. L'outil n'a aucun paramètre : il teste
+                <code>candidat_a_tester</code> à 90 % de précision. L'agent
+                choisit le moment du test, jamais ce qui est testé ; un même
+                split n'a donc qu'un modèle réussi. Jusqu'au 02/12/2026, un
+                agent Evaluator lançait ce test ; retiré, car il ne faisait
+                souvent rien d'autre.
               </p>
               <p>
                 Précision ≥ 90 % → <span class="chip ok">réussi</span>, on
@@ -2137,7 +2139,7 @@
             <code>C</code> = 0,02, <code>weights</code> clip_vide × 10.
           </li>
           <li>
-            L'Evaluator teste exp_215 au seuil choisi sur val (0,608) :
+            L'Evaluator (agent de l'époque) teste exp_215 au seuil choisi sur val (0,608) :
             précision test 95,5 % ≥ 90 % →
             <span class="chip ok">réussi</span> (rappel test 89,7 %). Plus de
             candidat ensuite ; le second test n'est pas utilisé.
